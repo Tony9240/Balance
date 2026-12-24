@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ledger — Freelance Finances</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F1ECDE;
+    --paper-raised:#FBF8EF;
+    --ink:#22281F;
+    --ink-soft:#5B6355;
+    --ink-faint:#8C927F;
+    --line:#D8D0B8;
+    --line-soft:#E4DEC9;
+    --moss:#3F6B4A;
+    --moss-soft:#DDE7DC;
+    --brick:#9C4432;
+    --brick-soft:#F1DED7;
+    --gold:#B98A2E;
+    --navy:#29394A;
+    --radius:3px;
+  }
+  :root[data-theme="dark"]{
+    --paper:#1C2119;
+    --paper-raised:#242A20;
+    --ink:#EDE9DA;
+    --ink-soft:#B3AF9E;
+    --ink-faint:#7C7A6C;
+    --line:#3A3F32;
+    --line-soft:#31362A;
+    --moss:#7FAE8A;
+    --moss-soft:#2A362B;
+    --brick:#D98A76;
+    --brick-soft:#3A2823;
+    --gold:#D9AE5C;
+    --navy:#8AA3B8;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --paper:#1C2119;
+      --paper-raised:#242A20;
+      --ink:#EDE9DA;
+      --ink-soft:#B3AF9E;
+      --ink-faint:#7C7A6C;
+      --line:#3A3F32;
+      --line-soft:#31362A;
+      --moss:#7FAE8A;
+      --moss-soft:#2A362B;
+      --brick:#D98A76;
+      --brick-soft:#3A2823;
+      --gold:#D9AE5C;
+      --navy:#8AA3B8;
+    }
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'IBM Plex Sans', -apple-system, sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:900px;margin:0 auto;padding:0 20px 80px;}
+  .mono{font-family:'IBM Plex Mono','Courier New',monospace;font-variant-numeric:tabular-nums;}
+  .serif{font-family:'Fraunces', serif;}
+
+  /* Masthead */
+  header.mast{
+    border-bottom:2px solid var(--ink);
+    padding:28px 0 14px;
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    flex-wrap:wrap;
+    gap:10px;
+  }
+  header.mast .title{
+    font-family:'Fraunces', serif;
+    font-weight:500;
+    font-style:italic;
+    font-size:26px;
+    letter-spacing:0.2px;
+  }
+  header.mast .sub{
+    font-size:12.5px;
+    color:var(--ink-soft);
+    margin-top:2px;
+  }
+  .theme-toggle{
+    background:none;
+    border:1px solid var(--line);
+    color:var(--ink-soft);
+    font-family:inherit;
+    font-size:12px;
+    padding:5px 10px;
+    border-radius:var(--radius);
+    cursor:pointer;
+  }
+  .theme-toggle:hover{border-color:var(--ink-soft);}
+
+  /* Hero */
+  .hero{
+    padding:26px 0 18px;
+    border-bottom:1px solid var(--line);
+    display:flex;
+    gap:40px;
+    flex-wrap:wrap;
+    align-items:flex-end;
+  }
+  .hero .figure-label{font-size:12px;color:var(--ink-soft);margin-bottom:4px;}
+  .hero .figure{font-family:'Fraunces', serif;font-weight:500;font-size:44px;line-height:1;}
+  .hero .figure small{font-size:20px;font-weight:400;color:var(--ink-soft);}
+  .stat-strip{display:flex;gap:28px;flex-wrap:wrap;}
+  .stat-strip .stat .k{font-size:11px;color:var(--ink-soft);text-transform:none;}
+  .stat-strip .stat .v{font-family:'IBM Plex Mono';font-size:18px;margin-top:2px;}
+  .v.pos{color:var(--moss);}
+  .v.neg{color:var(--brick);}
+
+  /* Tabs */
+  nav.tabs{
+    display:flex;
+    gap:2px;
+    margin-top:22px;
+    border-bottom:1px solid var(--line);
+  }
+  nav.tabs button{
+    background:none;
+    border:none;
+    font-family:'IBM Plex Sans';
+    font-size:14px;
+    color:var(--ink-soft);
+    padding:10px 16px 9px;
+    cursor:pointer;
+    border-bottom:2px solid transparent;
+    margin-bottom:-1px;
+  }
+  nav.tabs button.active{
+    color:var(--ink);
+    border-bottom:2px solid var(--moss);
+    font-weight:500;
+  }
+  nav.tabs button:hover:not(.active){color:var(--ink);}
+
+  section.panel{display:none;padding-top:26px;}
+  section.panel.active{display:block;}
+
+  h2.section-title{
+    font-family:'Fraunces', serif;
+    font-weight:500;
+    font-size:19px;
+    margin:0 0 2px;
+  }
+  p.section-hint{font-size:12.5px;color:var(--ink-soft);margin:0 0 16px;}
+
+  /* Rows / ledger lines */
+  .row{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding:9px 0;
+    border-bottom:1px solid var(--line-soft);
+  }
+  .row:last-child{border-bottom:none;}
+  .row .name{flex:1;min-width:0;}
+  .row .name .main{font-size:14.5px;}
+  .row .name .sub{font-size:11.5px;color:var(--ink-faint);margin-top:1px;}
+  .row .amount{font-family:'IBM Plex Mono';font-size:14.5px;white-space:nowrap;}
+  .group-title{
+    font-size:11.5px;
+    color:var(--ink-soft);
+    margin:22px 0 4px;
+    padding-bottom:4px;
+    border-bottom:1px solid var(--ink);
+    display:flex;
+    justify-content:space-between;
+  }
+  .group-title:first-child{margin-top:0;}
+  .group-total{font-family:'IBM Plex Mono';}
+
+  /* editable fields */
+  input, select{
+    font-family:inherit;
+    font-size:13.5px;
+    color:var(--ink);
+    background:var(--paper-raised);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:7px 8px;
+  }
+  input:focus, select:focus{outline:none;border-color:var(--moss);}
+  input.amount-edit{
+    font-family:'IBM Plex Mono';
+    width:100px;
+    text-align:right;
+    background:transparent;
+    border:1px solid transparent;
+  }
+  input.amount-edit:hover{border-color:var(--line);}
+  input.amount-edit:focus{background:var(--paper-raised);border-color:var(--moss);}
+  input.name-edit{
+    background:transparent;
+    border:1px solid transparent;
+    width:100%;
+    font-size:14.5px;
+  }
+  input.name-edit:hover{border-color:var(--line);}
+  input.name-edit:focus{background:var(--paper-raised);border-color:var(--moss);}
+
+  button.ghost{
+    background:none;
+    border:1px solid var(--line);
+    color:var(--ink-soft);
+    font-family:inherit;
+    font-size:12.5px;
+    padding:6px 12px;
+    border-radius:var(--radius);
+    cursor:pointer;
+  }
+  button.ghost:hover{border-color:var(--ink-soft);color:var(--ink);}
+  button.primary{
+    background:var(--moss);
+    border:1px solid var(--moss);
+    color:var(--paper-raised);
+    font-family:inherit;
+    font-size:13px;
+    font-weight:500;
+    padding:8px 16px;
+    border-radius:var(--radius);
+    cursor:pointer;
+  }
+  button.primary:hover{opacity:0.88;}
+  button.icon-btn{
+    background:none;
+    border:none;
+    color:var(--ink-faint);
+    cursor:pointer;
+    font-size:15px;
+    padding:2px 6px;
+    line-height:1;
+  }
+  button.icon-btn:hover{color:var(--brick);}
+
+  /* Add-entry form */
+  .add-form{
+    background:var(--paper-raised);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:14px 16px;
+    margin-bottom:22px;
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    align-items:flex-end;
+  }
+  .add-form .field{display:flex;flex-direction:column;gap:4px;}
+  .add-form .field label{font-size:11px;color:var(--ink-soft);}
+  .add-form select, .add-form input{min-width:0;}
+  .add-form .f-note{flex:1;min-width:140px;}
+  .add-form .f-amt{width:110px;}
+  .add-form .f-date{width:135px;}
+  .toggle-type{display:flex;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;}
+  .toggle-type button{
+    background:var(--paper-raised);
+    border:none;
+    font-family:inherit;
+    font-size:13px;
+    padding:8px 12px;
+    cursor:pointer;
+    color:var(--ink-soft);
+  }
+  .toggle-type button.on.income{background:var(--moss-soft);color:var(--moss);font-weight:500;}
+  .toggle-type button.on.expense{background:var(--brick-soft);color:var(--brick);font-weight:500;}
+
+  /* Transactions list */
+  .import-box{margin-bottom:18px;}
+  .import-panel{
+    display:none;
+    margin-top:12px;
+    padding:14px 16px;
+    background:var(--paper-raised);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+  }
+  .import-panel.open{display:block;}
+  .import-preview-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px;}
+  .import-preview-table th{
+    text-align:left;
+    font-size:11px;
+    color:var(--ink-soft);
+    font-weight:500;
+    border-bottom:1px solid var(--ink);
+    padding:5px 8px 5px 0;
+  }
+  .import-preview-table td{
+    padding:5px 8px 5px 0;
+    border-bottom:1px solid var(--line-soft);
+  }
+  .import-preview-table td.amt{font-family:'IBM Plex Mono';text-align:right;}
+  .import-actions{display:flex;align-items:center;gap:12px;margin-top:12px;}
+  .import-summary{font-size:12.5px;color:var(--ink-soft);}
+  .import-error{font-size:12.5px;color:var(--brick);margin-top:8px;}
+  .txn-filter{display:flex;gap:8px;margin-bottom:14px;align-items:center;}
+  .txn-filter select{font-size:13px;}
+  .txn-row{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line-soft);}
+  .txn-row .tick{width:3px;align-self:stretch;border-radius:2px;flex-shrink:0;}
+  .txn-row .tick.income{background:var(--moss);}
+  .txn-row .tick.expense{background:var(--brick);}
+  .txn-row .date{width:74px;font-size:12px;color:var(--ink-faint);flex-shrink:0;}
+  .txn-row .cat{width:130px;font-size:12.5px;color:var(--ink-soft);flex-shrink:0;}
+  .txn-row .note{flex:1;font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .txn-row .amt{font-family:'IBM Plex Mono';font-size:14px;width:110px;text-align:right;flex-shrink:0;}
+  .txn-row .amt.income{color:var(--moss);}
+  .txn-row .amt.expense{color:var(--brick);}
+  .empty-note{font-size:13px;color:var(--ink-faint);padding:16px 0;text-align:center;}
+
+  /* Budget */
+  .budget-row{padding:14px 0;border-bottom:1px solid var(--line-soft);}
+  .budget-row .top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:7px;gap:10px;}
+  .budget-row .cat-name{font-size:14.5px;}
+  .budget-row .nums{font-family:'IBM Plex Mono';font-size:12.5px;color:var(--ink-soft);white-space:nowrap;}
+  .budget-row .nums b{color:var(--ink);font-weight:500;}
+  .bar-track{height:6px;background:var(--line-soft);border-radius:3px;overflow:hidden;}
+  .bar-fill{height:100%;background:var(--moss);border-radius:3px;transition:width .3s ease;}
+  .bar-fill.over{background:var(--brick);}
+  .bar-fill.near{background:var(--gold);}
+  .budget-edit{display:flex;align-items:center;gap:6px;margin-top:8px;}
+  .budget-edit label{font-size:11px;color:var(--ink-soft);}
+  .budget-edit input{width:90px;}
+
+  .add-cat-row{display:flex;gap:8px;margin-top:18px;}
+  .add-cat-row input{flex:1;}
+
+  .rate-box{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-size:12px;
+    color:var(--ink-soft);
+    margin-top:18px;
+    padding-top:14px;
+    border-top:1px solid var(--line);
+  }
+  .rate-box input{width:80px;}
+
+  footer{
+    margin-top:40px;
+    padding-top:14px;
+    border-top:1px solid var(--line);
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:10px;
+  }
+  footer .note{font-size:11.5px;color:var(--ink-faint);}
+
+  @media (max-width:560px){
+    .hero{gap:20px;}
+    .hero .figure{font-size:34px;}
+    .txn-row .cat{display:none;}
+    .add-form{flex-direction:column;align-items:stretch;}
+    .add-form .field{width:100%;}
+  }
+
+  [hidden]{display:none!important;}
+  #saveStatus{font-size:12px;color:var(--moss);padding:8px 0;min-height:30px;} #saveStatus.bad,.warn,.neg{color:var(--brick);} .pos{color:var(--moss);}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin-bottom:14px;}
+  .cards div{background:var(--paper-raised);padding:12px;} .cards span{display:block;font-size:12px;color:var(--ink-soft);} .cards strong{font:500 18px 'IBM Plex Mono',monospace;}
+  .charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:28px;margin:20px 0;} .charts svg{display:block;width:100%;max-width:220px;margin:auto;}
+  .charts path,.charts circle{cursor:pointer;stroke:var(--paper);stroke-width:1;} .charts path:hover,.charts path:focus{opacity:.75;}
+  .picked{font-size:13px;text-align:center;margin:8px 0;min-height:20px;}
+  .legend{display:flex;width:100%;gap:8px;align-items:center;background:none;border:0;color:inherit;font-size:13px;padding:4px 0;text-align:left;cursor:pointer;}
+  .legend i{width:10px;height:10px;flex:none;} .legend span{flex:1;} .legend b{font-weight:500;}
+  .holding{padding:12px 0;border-bottom:1px solid var(--line-soft);} .holding .head{display:flex;gap:8px;}
+  .fields{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0;} .fields label{font-size:11px;color:var(--ink-soft);} .fields input{width:100%;}
+  .pl{font-size:12.5px;} .scroll{overflow-x:auto;} .add-cat-row{flex-wrap:wrap;}
+  .txn-row .note{white-space:normal;overflow-wrap:anywhere;} .txn-row small{display:block;color:var(--ink-faint);font-size:11.5px;}
+  nav.tabs{overflow-x:auto;} nav.tabs button{white-space:nowrap;}
+  @media (max-width:560px){ .fields{grid-template-columns:1fr 1fr;} input,select{font-size:16px;} .txn-row{gap:8px;} .txn-row .date{width:62px;font-size:11px;} .txn-row .amt{width:auto;} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="mast">
+    <div>
+      <div class="title">Ledger</div>
+      <div class="sub" id="todayLabel">—</div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <div class="actions"><button class="ghost" data-act="save">Save</button><button class="ghost" data-act="exportJSON">Export backup</button><button class="ghost" data-act="restore">Import backup</button><button class="theme-toggle" data-act="theme">Toggle theme</button></div>
+    <input type="file" id="restoreFile" accept=".json,application/json" hidden>
+  </header>
+
+  <div id="saveStatus" role="status" aria-live="polite"></div>
+  <div class="hero">
+    <div>
+      <div class="figure-label">Net worth, EUR-equivalent</div>
+      <div class="figure serif" id="heroTotal">€0</div>
+    </div>
+    <div class="stat-strip">
+      <div class="stat"><div class="k">Income this month</div><div class="v pos mono" id="statIncome">€0</div></div>
+      <div class="stat"><div class="k">Spent this month</div><div class="v neg mono" id="statExpense">€0</div></div>
+      <div class="stat"><div class="k">Net this month</div><div class="v mono" id="statNet">€0</div></div>
+    </div>
+  </div>
+
+  <nav class="tabs">
+    <button data-tab="overview" class="active">Overview</button>
+    <button data-tab="accounts">Accounts &amp; investments</button>
+    <button data-tab="transactions">Transactions</button>
+    <button data-tab="budget">Budget</button>
+  </nav>
+
+  <!-- OVERVIEW -->
+  <section class="panel active" id="panel-overview">
+    <h2 class="section-title">Portfolio overview</h2><p class="section-hint">In EUR. USD is converted at the rate in the Budget tab.</p>
+    <div id="summaryCards"></div><div class="charts"><div id="pieType"></div><div id="pieHold"></div></div>
+    <h2 class="section-title">Tax calculator</h2><div id="taxBox"></div>
+    <div class="group-title" style="margin-top:26px;"><span>Recent activity</span></div>
+    <div id="overviewRecent"></div>
+  </section>
+
+  <!-- ACCOUNTS -->
+  <section class="panel" id="panel-accounts">
+    <h2 class="section-title">Cash</h2>
+    <p class="section-hint">Bank, broker, and physical cash balances. Click a value to edit it.</p>
+    <div id="cashList"></div>
+    <div class="add-cat-row">
+      <input type="text" id="newCashName" placeholder="Account name, e.g. Wise EUR">
+      <select id="newCashCurrency" style="width:80px;"><option>EUR</option><option>USD</option></select>
+      <input inputmode="decimal" id="newCashAmount" placeholder="0.00" style="width:100px;">
+      <button class="primary" data-act="addCash">Add</button>
+    </div>
+
+    <h2 class="section-title" style="margin-top:34px;">Investments</h2>
+    <p class="section-hint">Funds, ETFs, and individual holdings. Values in EUR.</p>
+    <div id="investList"></div>
+    <div class="add-cat-row">
+      <input type="text" id="newInvName" placeholder="Holding name">
+      <select id="newInvType" aria-label="Type"><option value="stock">Stocks</option><option value="etf">ETFs</option><option value="fund">Funds</option><option value="bond">Bonds</option><option value="crypto">Crypto</option><option value="other">Other</option></select>
+      <input inputmode="decimal" id="newInvShares" placeholder="Quantity"><input inputmode="decimal" id="newInvCost" placeholder="Total cost €"><input inputmode="decimal" id="newInvAmount" placeholder="Value €">
+      <button class="primary" data-act="addInv">Add</button>
+    </div>
+  </section>
+
+  <!-- TRANSACTIONS -->
+  <section class="panel" id="panel-transactions">
+    <h2 class="section-title">Write it down</h2>
+    <p class="section-hint">Entries linked to a cash account update its balance. Purchases and sales also update the holding. Enter the total paid or received, fees included. Older entries stay as records and leave balances as they are.</p>
+    <div class="add-form">
+      <div class="field"><label>Type</label><div class="toggle-type" style="flex-wrap:wrap"><button type="button" data-type="income" class="on income">Income</button><button type="button" data-type="expense">Expense</button><button type="button" data-type="deposit">Deposit</button><button type="button" data-type="withdrawal">Withdrawal</button><button type="button" data-type="buy">Purchase</button><button type="button" data-type="sell">Sale</button></div></div>
+      <div class="field"><label>Cash account</label><select id="txnAccount"></select></div>
+      <div class="field trade"><label>Holding</label><select id="txnHolding"></select></div>
+      <div class="field newh"><label>New holding name</label><input id="txnNewName"></div>
+      <div class="field newh"><label>New holding type</label><select id="txnNewType"><option value="stock">Stocks</option><option value="etf">ETFs</option><option value="fund">Funds</option><option value="bond">Bonds</option><option value="crypto">Crypto</option><option value="other">Other</option></select></div>
+      <div class="field trade f-amt"><label>Quantity</label><input inputmode="decimal" id="txnQty"></div>
+      <div class="field f-date">
+        <label>Date</label>
+        <input type="date" id="txnDate">
+      </div>
+      <div class="field">
+        <label>Category</label>
+        <select id="txnCategory"></select>
+      </div>
+      <div class="field f-note">
+        <label>Note</label>
+        <input type="text" id="txnNote" placeholder="e.g. Invoice — Acme Co.">
+      </div>
+      <div class="field f-amt">
+        <label>Amount</label>
+        <input type="number" id="txnAmount" placeholder="0.00" step="0.01">
+      </div>
+      <div class="field">
+        <label>Currency</label>
+        <select id="txnCurrency" style="width:75px;"><option>EUR</option><option>USD</option></select>
+      </div>
+      <button class="primary" data-act="addTxn">Add entry</button>
+    </div>
+
+    <div class="import-box"><div class="actions"><button class="ghost" data-act="toggleImport">Import transactions</button><button class="ghost" data-act="csv">Export transactions (CSV)</button></div>
+      <div class="import-panel" id="importPanel">
+        <p class="section-hint" style="margin:0 0 10px;">Upload an .xlsx or .csv file — for example a tutoring-income sheet. If it has columns named date, amount, note/description, category, currency or type, they're picked up automatically. Anything missing uses the defaults below.</p>
+        <div class="add-form" style="margin-bottom:10px;">
+          <div class="field">
+            <label>File</label>
+            <input type="file" id="importFile" accept=".xlsx,.xls,.csv">
+          </div>
+          <div class="field">
+            <label>Default type</label>
+            <select id="impType"><option value="income">Income</option><option value="expense">Expense</option></select>
+          </div>
+          <div class="field">
+            <label>Default category</label>
+            <select id="importCategory"></select>
+          </div>
+          <div class="field">
+            <label>Default currency</label>
+            <select id="importCurrency" style="width:75px;"><option>EUR</option><option>USD</option></select>
+          </div>
+        </div>
+        <div id="importPreview"></div>
+      </div>
+    </div>
+
+    <h2 class="section-title">Monthly summary</h2><p class="section-hint">Income and expenses only. Deposits, withdrawals and trades are not counted.</p><div class="scroll" id="monthly"></div>
+    <h2 class="section-title" style="margin-top:26px">Entries</h2>
+    <div class="txn-filter">
+      <select id="filterMonth"></select>
+      <select id="filterType">
+        <option value="all">All entries</option>
+        <option value="income">Income only</option>
+        <option value="expense">Expenses only</option><option value="deposit">Deposits</option><option value="withdrawal">Withdrawals</option><option value="buy">Purchases</option><option value="sell">Sales</option>
+      </select>
+    </div>
+    <div id="txnList"></div>
+  </section>
+
+  <!-- BUDGET -->
+  <section class="panel" id="panel-budget">
+    <h2 class="section-title">Monthly budget</h2>
+    <p class="section-hint">Set a limit per category. Spent is pulled from this month's expense entries.</p>
+    <div id="budgetList"></div>
+    <div class="add-cat-row">
+      <input type="text" id="newBudgetCat" placeholder="New category">
+      <button class="primary" data-act="addCat">Add category</button>
+    </div>
+
+    <div class="rate-box">
+      <span>USD → EUR rate:</span>
+      <input type="number" id="usdRate" step="0.001" value="0.92">
+      <span>used for the net-worth total and month stats</span>
+    </div>
+  </section>
+
+  <footer>
+    <div class="note">Stored only in this browser. Nothing leaves this page.</div>
+    <button class="ghost" data-act="reset">Reset to blank</button>
+  </footer>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+(function(){
+"use strict";
+var KEY="ledger-freelance-v1", PRE=KEY+"-pre-v2-backup", PREV=KEY+"-previous", RATE_TAX=0.255;
+var INC=["Client work","Other income"], EXP=["Software & tools","Taxes","Rent / office","Equipment","Marketing","Health","Food","Travel","Misc"];
+var TYPES={stock:"Stocks",etf:"ETFs",fund:"Funds",bond:"Bonds",crypto:"Crypto",other:"Other"};
+var PLUS={income:1,deposit:1,sell:1}, LABEL={income:"Income",expense:"Expense",deposit:"Deposit",withdrawal:"Withdrawal",buy:"Purchase",sell:"Sale"};
+var state, lastRaw=null, locked=false, currentType="income", pending=[];
+function $(id){return document.getElementById(id);}
+function cid(){return Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return "&#"+c.charCodeAt(0)+";";});}
+function r2(n){return Math.round((n+Number.EPSILON)*100)/100;}
+function r8(n){return Math.round(n*1e8)/1e8;}
+function num(v){var s=String(v).trim().replace(/\s/g,"").replace(",",".");return s===""?null:(isFinite(+s)?+s:NaN);}
+function fmt(n,c){return (n<-0.004?"−":"")+(c==="USD"?"$":"€")+Math.abs(n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});}
+function eur(a,c){return c==="USD"?a*state.usdRate:a;}
+function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function sum(a,f){return a.reduce(function(s,x){return s+f(x);},0);}
+function cls(n){return n>0.004?"pos":n<-0.004?"neg":"";}
+function status(msg,bad){var e=$("saveStatus");e.textContent=msg;e.className=bad?"bad":"";}
+
+/* ---------- data safety ---------- */
+function validate(d){
+  if(!d||typeof d!=="object"||Array.isArray(d)) throw Error("not a ledger object");
+  ["cash","investments","transactions"].forEach(function(k){if(!Array.isArray(d[k])) throw Error('"'+k+'" list is missing');});
+  function ok(n){return typeof n==="number"&&isFinite(n);}
+  d.cash.concat(d.investments).forEach(function(x){if(!x||!x.id||!ok(x.amount)) throw Error("an account or holding has no id or a non-numeric amount");});
+  d.transactions.forEach(function(t,i){if(!t||!ok(t.amount)||!LABEL[t.type]||!/^\d{4}-\d{2}-\d{2}$/.test(t.date)) throw Error("transaction "+(i+1)+" is invalid");});
+}
+function guessType(n){
+  if(/bitcoin|ethereum|hyperliquid|eigen|veranta/i.test(n)) return "crypto";
+  if(/oblig|bond/i.test(n)) return "bond";
+  if(/s&p|vcwe|vuaa|etf|vanguard|ishares|lsmc/i.test(n)) return "etf";
+  if(/access|robur|advisor|dividend|global|technology|healthcare/i.test(n)) return "fund";
+  return "stock";
+}
+/* Adds missing fields only; never changes or removes existing values. */
+function migrate(d){
+  if(d.usdRate===undefined||!(d.usdRate>0)) d.usdRate=0.92;
+  d.budgets=d.budgets||{}; d.categoriesIncome=d.categoriesIncome||INC.slice(); d.categoriesExpense=d.categoriesExpense||EXP.slice();
+  d.investments.forEach(function(h){if(!TYPES[h.type]) h.type=guessType(String(h.name)); if(h.cost===undefined) h.cost=null;});
+  if(!d.typesSplit){d.investments.forEach(function(h){var g=guessType(String(h.name));if(h.type==="other"&&(g==="bond"||g==="crypto")) h.type=g;});d.typesSplit=true;}
+  d.transactions.forEach(function(t){if(!t.id) t.id=cid();});
+  d.schema=2; return d;
+}
+function load(){
+  try{
+    lastRaw=localStorage.getItem(KEY);
+    if(lastRaw===null){state=migrate({cash:[],investments:[],transactions:[]});status("New ledger: nothing saved in this browser yet");return;}
+    var d=JSON.parse(lastRaw); validate(d);
+    var old=d.schema!==2, split=!d.typesSplit;
+    if(old&&localStorage.getItem(PRE)===null){localStorage.setItem(PRE,lastRaw); if(localStorage.getItem(PRE)!==lastRaw) throw Error("could not make the pre-upgrade copy");}
+    state=migrate(d);
+    if(old||split) save(); else status("Loaded saved data");
+  }catch(e){
+    locked=true; state=migrate({cash:[],investments:[],transactions:[]});
+    status("Saving is off. Your stored data could not be loaded ("+e.message+"). It has not been changed: use Export backup.",true);
+  }
+}
+function save(){
+  if(locked){status("NOT saved: saving is off to protect stored data",true);return false;}
+  try{
+    var cur=localStorage.getItem(KEY);
+    if(cur!==lastRaw){lastRaw=cur;state=migrate(JSON.parse(cur));status("Data changed in another tab, so it was reloaded. Please redo your last change.",true);return false;}
+    var next=JSON.stringify(state); validate(JSON.parse(next));
+    if(cur!==null&&cur!==next) localStorage.setItem(PREV,cur);
+    localStorage.setItem(KEY,next);
+    if(localStorage.getItem(KEY)!==next) throw Error("verification failed");
+    lastRaw=next; status("✓ Saved and verified "+new Date().toLocaleTimeString()); return true;
+  }catch(e){status("NOT saved: "+e.message+". Export a backup now.",true);return false;}
+}
+function commit(){var ok=save();renderAll();return ok;}
+function download(name,text,type){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:type}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href);},1000);}
+function exportJSON(tag){
+  var data=locked?lastRaw:JSON.stringify({app:"ledger",schema:2,exportedAt:new Date().toISOString(),data:state},null,2);
+  if(data===null){status("Nothing to export",true);return;}
+  download("finance-ledger-"+(tag||"backup")+"-"+today()+".json",data,"application/json");
+}
+function decode(buf){var b=new Uint8Array(buf);var enc=b[0]===255&&b[1]===254?"utf-16le":b[0]===254&&b[1]===255?"utf-16be":"utf-8";return new TextDecoder(enc).decode(buf);}
+/* accepts: this app's export, a raw ledger object, or a full localStorage dump */
+function parseBackup(text){
+  var d=JSON.parse(text.replace(/^\uFEFF/,""));
+  if(d&&d[KEY]!==undefined) d=typeof d[KEY]==="string"?JSON.parse(d[KEY]):d[KEY];
+  else if(d&&d.data) d=d.data;
+  validate(d); return migrate(d);
+}
+function importJSON(file){
+  var r=new FileReader();
+  r.onload=function(){
+    try{
+      var d=parseBackup(decode(r.result));
+      var msg="Replace the current ledger with this backup?\n\nBackup: "+d.cash.length+" accounts, "+d.investments.length+" holdings, "+d.transactions.length+" transactions\nCurrent: "+state.cash.length+", "+state.investments.length+", "+state.transactions.length+"\n\nA copy of the current data downloads first.";
+      if(!confirm(msg)) return;
+      if(locked||state.cash.length+state.investments.length+state.transactions.length) exportJSON("before-import");
+      if(locked){localStorage.setItem(KEY+"-unreadable-"+Date.now(),lastRaw);locked=false;}
+      var old=state; state=d; if(!save()) state=old; renderAll();
+    }catch(e){status("Import failed, nothing changed: "+e.message,true);alert("Import failed, nothing changed: "+e.message);}
+  };
+  r.readAsArrayBuffer(file);
+}
+
+/* ---------- calculations ---------- */
+function totals(){
+  var cash=sum(state.cash,function(a){return eur(a.amount,a.currency);}), inv=sum(state.investments,function(h){return h.amount;});
+  var known=state.investments.filter(function(h){return h.cost!==null;});
+  var cost=sum(known,function(h){return h.cost;}), val=sum(known,function(h){return h.amount;});
+  var realised=sum(state.transactions,function(t){return t.fx&&t.type==="sell"?t.fx.realised:0;});
+  return {cash:cash,inv:inv,cost:cost,val:val,un:val-cost,realised:realised,missing:state.investments.filter(function(h){return h.cost===null&&h.amount>0;}).length};
+}
+function tax(p){return r2(Math.max(0,p)*RATE_TAX);}
+function monthly(){
+  var m={};
+  state.transactions.forEach(function(t){
+    if(t.type!=="income"&&t.type!=="expense") return;
+    var k=t.date.slice(0,7); m[k]=m[k]||{income:0,expense:0}; m[k][t.type]+=eur(t.amount,t.currency);
+  });
+  return m;
+}
+
+/* ---------- transactions that move balances ---------- */
+function addTxn(t,o){
+  var acc=state.cash.find(function(a){return a.id===o.accountId;}), trade=t.type==="buy"||t.type==="sell";
+  if(!(t.amount>0)) throw Error("Enter an amount above 0");
+  if(!acc&&(trade||t.type==="deposit"||t.type==="withdrawal")) throw Error("Choose a cash account");
+  if(acc){t.accountId=acc.id;t.currency=acc.currency;
+    var delta=(PLUS[t.type]?1:-1)*t.amount;
+    if(delta<0&&acc.amount+delta< -0.004) throw Error("Not enough money in "+acc.name);
+  }
+  if(trade){
+    var h=state.investments.find(function(x){return x.id===o.holdingId;}), made=false;
+    if(!h){ if(t.type==="sell"||!o.newName) throw Error("Choose a holding"); h={id:cid(),name:o.newName,amount:0,shares:"",type:o.newType,cost:0};made=true;}
+    var q=num(o.qty||""), have=num(h.shares||""), v=r2(eur(t.amount,t.currency)), f={qty:0,cost:0,value:0,realised:0};
+    if(q!==null&&!(q>0)) throw Error("Quantity must be above 0");
+    if(t.type==="buy"){
+      if(have>0&&q===null) throw Error("Enter the quantity bought");
+      if(!have&&h.amount>0&&q!==null) throw Error("First set this holding's existing quantity in Accounts");
+      f.qty=q||0; f.value=v; f.cost=h.cost===null?0:v;
+    }else{
+      if(h.cost===null) throw Error("Set this holding's purchase cost first, so profit can be calculated");
+      if(have>0&&(q===null||q>have+1e-9)) throw Error("Enter a quantity up to "+have);
+      if(!have&&q!==null) throw Error("This holding has no quantity. Leave it blank to sell all of it");
+      if(!have&&!(h.amount>0||h.cost>0)) throw Error("Nothing left to sell");
+      var part=have>0?q/have:1;
+      f.qty=-(have>0?q:0); f.cost=-r2(h.cost*part); f.value=-r2(h.amount*part); f.realised=r2(v+f.cost);
+    }
+    if(made) state.investments.push(h);
+    applyHolding(h,f,1); t.investmentId=h.id; t.fx=f;
+  }
+  if(acc) acc.amount=r2(acc.amount+delta);
+  state.transactions.push(t);
+}
+function applyHolding(h,f,dir){
+  var q=r8((num(h.shares||"")||0)+dir*f.qty), v=r2(h.amount+dir*f.value), c=h.cost===null?null:r2(h.cost+dir*f.cost);
+  if(q<0||v<0||(c!==null&&c<0)) throw Error("This would make "+h.name+" negative. Undo later changes first");
+  if(f.qty) h.shares=String(q); h.amount=v; h.cost=c;
+}
+function removeTxn(id){
+  var t=state.transactions.find(function(x){return x.id===id;}); if(!t) return;
+  if(!confirm("Delete this "+LABEL[t.type].toLowerCase()+" of "+fmt(t.amount,t.currency)+"?"+(t.accountId?" Its balance changes are reversed.":""))) return;
+  if(t.accountId){
+    var acc=state.cash.find(function(a){return a.id===t.accountId;}); if(!acc) throw Error("Its cash account no longer exists");
+    var back=r2(acc.amount-(PLUS[t.type]?1:-1)*t.amount);
+    if(back<0) throw Error("Reversing this would make "+acc.name+" negative");
+    if(t.fx){var h=state.investments.find(function(x){return x.id===t.investmentId;}); if(!h) throw Error("Its holding no longer exists"); applyHolding(h,t.fx,-1);}
+    acc.amount=back;
+  }
+  state.transactions=state.transactions.filter(function(x){return x!==t;});
+  commit();
+}
+
+/* ---------- import / export of transactions ---------- */
+var COLS=["id","date","type","category","note","amount","currency"];
+function csv(){
+  return "\uFEFF"+[COLS.join(",")].concat(state.transactions.map(function(t){return COLS.map(function(k){
+    var s=String(t[k]==null?"":t[k]); if(k!=="amount"&&/^[=+\-@\t\r]/.test(s)) s="'"+s;
+    return '"'+s.replace(/"/g,'""')+'"';}).join(",");})).join("\r\n");
+}
+function isoDate(v){
+  if(v instanceof Date) v=v.getFullYear()+"-"+(v.getMonth()+1)+"-"+v.getDate();
+  var s=String(v).trim(), m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/), y,mo,d;
+  if(m){y=+m[1];mo=+m[2];d=+m[3];} else if((m=s.match(/^(\d{1,2})[.\/](\d{1,2})[.\/](\d{4})$/))){d=+m[1];mo=+m[2];y=+m[3];} else return null;
+  var x=new Date(y,mo-1,d); return x.getMonth()===mo-1&&x.getDate()===d?y+"-"+String(mo).padStart(2,"0")+"-"+String(d).padStart(2,"0"):null;
+}
+function money(v){
+  if(typeof v==="number") return v;
+  var s=String(v).replace(/[^0-9.,\-]/g,"");
+  if(s.lastIndexOf(",")>s.lastIndexOf(".")) s=s.replace(/\./g,"").replace(",","."); else s=s.replace(/,/g,"");
+  return s===""?NaN:Number(s);
+}
+function sig(t){return [t.date,t.type,t.amount,t.currency,t.note||""].join("|");}
+function planImport(rows,def){
+  var ids={}, count={}, out=[], dup=0, bad=0;
+  state.transactions.forEach(function(t){ids[t.id]=1;count[sig(t)]=(count[sig(t)]||0)+1;});
+  rows.forEach(function(row){
+    function get(re){var k=Object.keys(row).find(function(k){return re.test(k.trim());});return k===undefined?"":row[k];}
+    var a=money(get(/^(amount|sum|total|value|price|pay.*|summa)$/i)), date=isoDate(get(/date|datums/i));
+    var tv=String(get(/^(type|direction)$/i)).trim().toLowerCase(), type=LABEL[tv]?tv:/expense|spend|out/.test(tv)?"expense":/income|^in/.test(tv)?"income":a<0?"expense":def.type;
+    var cur=String(get(/^curr/i)||def.currency).toUpperCase().trim();
+    if(!date||!a||!isFinite(a)||(cur!=="EUR"&&cur!=="USD")){bad++;return;}
+    var id=String(get(/^id$/i)), t={id:id||cid(),type:type,date:date,category:String(get(/^categ/i)||def.category),note:String(get(/note|desc|memo|detail|student|client/i)).replace(/^'(?=[=+\-@])/,""),amount:Math.abs(a),currency:cur};
+    if(id&&ids[id]){dup++;return;}
+    if(count[sig(t)]>0){count[sig(t)]--;dup++;return;}
+    ids[t.id]=1; out.push(t);
+  });
+  return {add:out,dup:dup,bad:bad};
+}
+function readRows(file){
+  var r=new FileReader(), isCSV=/\.csv$/i.test(file.name), box=$("importPreview");
+  r.onload=function(){
+    try{
+      if(typeof XLSX==="undefined") throw Error("the spreadsheet library did not load (check your connection)");
+      var wb=XLSX.read(isCSV?decode(r.result):r.result,isCSV?{type:"string",raw:true}:{type:"array",cellDates:true});
+      var p=planImport(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:""}),{type:$("impType").value,category:$("importCategory").value,currency:$("importCurrency").value});
+      pending=p.add;
+      box.innerHTML="<p class='import-summary'>"+p.add.length+" new, "+p.dup+" already in your ledger (skipped), "+p.bad+" invalid (skipped). Imported entries are records only and do not change balances.</p>"+
+        "<div class='scroll'><table class='import-preview-table'>"+p.add.slice(0,8).map(function(t){return "<tr><td>"+t.date+"</td><td>"+LABEL[t.type]+"</td><td>"+esc(t.note||t.category)+"</td><td class='amt'>"+fmt(t.amount,t.currency)+"</td></tr>";}).join("")+"</table></div>"+
+        (p.add.length?"<div class='import-actions'><button class='primary' data-act='confirmImport'>Import "+p.add.length+"</button></div>":"");
+    }catch(e){box.innerHTML="<p class='import-error'>Couldn't import: "+esc(e.message)+"</p>";}
+  };
+  r.readAsArrayBuffer(file);
+}
+
+/* ---------- rendering ---------- */
+var COLORS=["#3F6B4A","#B98A2E","#4F7CA8","#9C4432","#7D5BA6","#3C9A9A","#C2698B","#8C927F"];
+function color(i){return COLORS[i]||"hsl("+Math.round(i*137.5%360)+",45%,"+(i%2?42:60)+"%)";}
+function pie(el,title,data){
+  data=data.filter(function(d){return d[1]>0;}).sort(function(a,b){return b[1]-a[1];});
+  var total=sum(data,function(d){return d[1];}), a=-Math.PI/2;
+  if(!total){el.innerHTML="<h3>"+title+"</h3><div class='empty-note'>Nothing to show yet.</div>";return;}
+  function pt(x){return (100+95*Math.cos(x)).toFixed(3)+" "+(100+95*Math.sin(x)).toFixed(3);}
+  var labels=data.map(function(d){return d[0]+": "+fmt(d[1])+" ("+(d[1]/total*100).toFixed(1)+"%)";});
+  var slices=data.map(function(d,i){var b=a+d[1]/total*Math.PI*2, p=data.length===1?"<circle cx='100' cy='100' r='95'":"<path d='M100 100L"+pt(a)+"A95 95 0 "+(b-a>Math.PI?1:0)+" 1 "+pt(b)+"Z'";a=b;
+    return p+" fill='"+color(i)+"' data-pick='"+i+"' tabindex='0'><title>"+esc(labels[i])+"</title>"+(data.length===1?"</circle>":"</path>");}).join("");
+  el.innerHTML="<h3>"+title+"</h3><svg viewBox='0 0 200 200' role='img' aria-label='"+title+"'>"+slices+"</svg><div class='picked'>Total "+fmt(total)+". Tap a slice.</div>"+
+    data.map(function(d,i){return "<button class='legend' data-pick='"+i+"'><i style='background:"+color(i)+"'></i><span>"+esc(d[0])+"</span><b>"+fmt(d[1])+" · "+(d[1]/total*100).toFixed(1)+"%</b></button>";}).join("");
+  el.onclick=function(e){var t=e.target.closest("[data-pick]");if(t) el.querySelector(".picked").textContent=labels[t.dataset.pick];};
+}
+function cards(list){return "<div class='cards'>"+list.map(function(c){return "<div><span>"+c[0]+"</span><strong class='"+(c[2]||"")+"'>"+c[1]+"</strong></div>";}).join("")+"</div>";}
+function opts(list,sel){var v=sel.value;sel.innerHTML=list.map(function(o){return "<option value='"+esc(o[0])+"'>"+esc(o[1])+"</option>";}).join("");if(list.some(function(o){return o[0]===v;})) sel.value=v;}
+function txnHtml(t,del){return "<div class='txn-row'><div class='tick "+(PLUS[t.type]?"income":"expense")+"'></div><div class='date'>"+t.date+"</div><div class='note'>"+esc(t.note||t.category)+"<small>"+LABEL[t.type]+" · "+esc(t.category)+(t.fx&&t.type==="sell"?" · profit "+fmt(t.fx.realised):"")+"</small></div><div class='amt "+(PLUS[t.type]?"income":"expense")+"'>"+(PLUS[t.type]?"+":"−")+fmt(t.amount,t.currency)+"</div>"+(del?"<button class='icon-btn' data-act='delTxn' data-id='"+esc(t.id)+"' aria-label='Delete'>✕</button>":"")+"</div>";}
+function renderAll(){
+  var T=totals(), ym=today().slice(0,7), M=monthly(), now=M[ym]||{income:0,expense:0};
+  $("heroTotal").textContent=fmt(T.cash+T.inv);
+  $("statIncome").textContent=fmt(now.income);$("statExpense").textContent=fmt(now.expense);
+  $("statNet").textContent=fmt(now.income-now.expense);$("statNet").className="v mono "+cls(now.income-now.expense);
+  $("usdRate").value=state.usdRate;
+  $("summaryCards").innerHTML=cards([["Total assets",fmt(T.cash+T.inv)],["Cash",fmt(T.cash)],["Investments",fmt(T.inv)],["Acquisition cost (known)",fmt(T.cost)],["Value of those holdings",fmt(T.val)],["Unrealised P/L",fmt(T.un),cls(T.un)],["Realised P/L",fmt(T.realised),cls(T.realised)],["Performance (unrealised ÷ cost)",T.cost>0?(T.un/T.cost*100).toFixed(2)+"%":"—",cls(T.un)]])+
+    (T.missing?"<p class='warn'>"+T.missing+" holding(s) have no purchase cost, so they are left out of profit and tax. Add it under Accounts.</p>":"");
+  var by={Cash:T.cash}; state.investments.forEach(function(h){var k=TYPES[h.type];by[k]=(by[k]||0)+h.amount;});
+  pie($("pieType"),"By asset type",Object.keys(by).map(function(k){return [k,by[k]];}));
+  pie($("pieHold"),"By holding",state.investments.map(function(h){return [h.name,h.amount];}));
+  $("taxBox").innerHTML=cards([["Tax on realised profit",fmt(tax(T.realised))],["Tax on unrealised profit",fmt(tax(T.un))],["Combined, losses offset",fmt(tax(T.realised+T.un))]])+"<p class='section-hint'>Hypothetical 25.5%. Losses offset gains within each figure, and across both in the combined one, so the first two may not add up to the third. Not tax advice.</p>";
+  var recent=state.transactions.slice().sort(function(a,b){return b.date.localeCompare(a.date);});
+  $("overviewRecent").innerHTML=recent.slice(0,6).map(function(t){return txnHtml(t);}).join("")||"<div class='empty-note'>No entries yet.</div>";
+  $("cashList").innerHTML=state.cash.map(function(a){return "<div class='row'><div class='name'><input class='name-edit' data-kind='cash' data-id='"+esc(a.id)+"' data-f='name' value='"+esc(a.name)+"'></div><span>"+esc(a.currency)+"</span><input class='amount-edit' inputmode='decimal' data-kind='cash' data-id='"+esc(a.id)+"' data-f='amount' value='"+a.amount+"'><button class='icon-btn' data-act='delCash' data-id='"+esc(a.id)+"' aria-label='Remove'>✕</button></div>";}).join("");
+  $("investList").innerHTML=state.investments.map(function(h){
+    var q=num(h.shares||""), pl=h.cost===null?null:h.amount-h.cost;
+    function f(label,key,val){return "<label>"+label+"<input inputmode='decimal' data-kind='inv' data-id='"+esc(h.id)+"' data-f='"+key+"' value='"+esc(val)+"'></label>";}
+    return "<div class='holding'><div class='head'><input class='name-edit' data-kind='inv' data-id='"+esc(h.id)+"' data-f='name' value='"+esc(h.name)+"'><select data-kind='inv' data-id='"+esc(h.id)+"' data-f='type'>"+Object.keys(TYPES).map(function(k){return "<option value='"+k+"'"+(k===h.type?" selected":"")+">"+TYPES[k]+"</option>";}).join("")+"</select><button class='icon-btn' data-act='delInv' data-id='"+esc(h.id)+"' aria-label='Remove'>✕</button></div><div class='fields'>"+
+      f("Quantity","shares",h.shares||"")+f("Buy price / unit €","price",h.cost!==null&&q>0?r8(h.cost/q):"")+f("Total cost €","cost",h.cost===null?"":h.cost)+f("Current value €","amount",h.amount)+
+      "</div><div class='pl "+(pl===null?"":cls(pl))+"'>"+(pl===null?"Unrealised P/L: add a purchase cost":"Unrealised P/L "+fmt(pl)+(h.cost>0?" ("+(pl/h.cost*100).toFixed(2)+"%)":""))+"</div></div>";}).join("")+
+    "<div class='group-title'><span>Total unrealised P/L</span><span class='"+cls(T.un)+"'>"+fmt(T.un)+"</span></div>";
+  var trade=currentType==="buy"||currentType==="sell";
+  var cats=currentType==="income"?state.categoriesIncome:currentType==="expense"?state.categoriesExpense:[LABEL[currentType]];
+  opts(cats.map(function(c){return [c,c];}),$("txnCategory"));
+  var simple=currentType==="income"||currentType==="expense";
+  opts((simple?[["","Record only (no balance change)"]]:[]).concat(state.cash.map(function(a){return [a.id,a.name+" ("+a.currency+" "+a.amount+")"];})),$("txnAccount"));
+  opts((currentType==="buy"?[["","New holding…"]]:[]).concat(state.investments.map(function(h){return [h.id,h.name+(h.shares?" ("+h.shares+")":"")];})),$("txnHolding"));
+  [].forEach.call(document.querySelectorAll(".trade"),function(e){e.hidden=!trade;});
+  [].forEach.call(document.querySelectorAll(".newh"),function(e){e.hidden=!(currentType==="buy"&&!$("txnHolding").value);});
+  $("txnCurrency").disabled=!!$("txnAccount").value;
+  opts((($("impType").value==="income")?state.categoriesIncome:state.categoriesExpense).map(function(c){return [c,c];}),$("importCategory"));
+  var months={}; state.transactions.forEach(function(t){months[t.date.slice(0,7)]=1;}); months[ym]=1;
+  var sel=$("filterMonth"), first=!sel.options.length;
+  opts([["all","All time"]].concat(Object.keys(months).sort().reverse().map(function(k){return [k,k];})),sel); if(first) sel.value=ym;
+  var type=$("filterType").value;
+  $("txnList").innerHTML=recent.filter(function(t){return (sel.value==="all"||t.date.slice(0,7)===sel.value)&&(type==="all"||t.type===type);}).map(function(t){return txnHtml(t,true);}).join("")||"<div class='empty-note'>Nothing here yet.</div>";
+  $("monthly").innerHTML="<table class='import-preview-table'><tr><th>Month</th><th>Income</th><th>Expense</th><th>Net</th><th>Expense ÷ income</th></tr>"+Object.keys(M).sort().reverse().map(function(k){var m=M[k];return "<tr><td>"+k+"</td><td>"+fmt(m.income)+"</td><td>"+fmt(m.expense)+"</td><td class='"+cls(m.income-m.expense)+"'>"+fmt(m.income-m.expense)+"</td><td>"+(m.income>0?(m.expense/m.income*100).toFixed(1)+"%":"—")+"</td></tr>";}).join("")+"</table>";
+  $("budgetList").innerHTML=state.categoriesExpense.map(function(c){
+    var b=state.budgets[c]||0, spent=sum(state.transactions.filter(function(t){return t.type==="expense"&&t.category===c&&t.date.slice(0,7)===ym;}),function(t){return eur(t.amount,t.currency);});
+    return "<div class='budget-row'><div class='top'><div>"+esc(c)+"</div><div class='nums'><b>"+fmt(spent)+"</b> of "+(b>0?fmt(b):"no limit set")+"</div></div><div class='bar-track'><div class='bar-fill "+(b&&spent>b?"over":b&&spent>b*0.85?"near":"")+"' style='width:"+(b?Math.min(100,spent/b*100):0)+"%'></div></div><div class='budget-edit'><label>Monthly limit €</label><input inputmode='decimal' data-budget='"+esc(c)+"' value='"+(b||"")+"'><button class='icon-btn' data-act='delCat' data-id='"+esc(c)+"' aria-label='Remove category'>✕</button></div></div>";}).join("");
+}
+
+/* ---------- events ---------- */
+function edit(el){
+  var d=el.dataset, list=d.kind==="cash"?state.cash:state.investments, x=list.find(function(i){return i.id===d.id;}), k=d.f, raw=el.value.trim();
+  if(!x) return;
+  if(k==="name"){if(!raw) throw Error("Name cannot be empty"); x.name=raw;}
+  else if(k==="type") x.type=raw;
+  else{
+    var n=num(raw), q=num(x.shares||"");
+    if(Number.isNaN(n)||(n!==null&&n<0&&d.kind==="inv")||(n===null&&k==="amount")) throw Error("Enter a valid number");
+    if(k==="amount") x.amount=n;
+    else if(k==="cost") x.cost=n;
+    else if(k==="price"){if(!(q>0)&&n!==null) throw Error("Enter the quantity first"); x.cost=n===null?null:r2(n*q);}
+    else{ if(x.cost!==null&&q>0&&n!==null) x.cost=r2(x.cost/q*n); x.shares=n===null?"":String(n); }
+  }
+  commit();
+}
+function guard(fn){return function(e){var snap=JSON.stringify(state);try{fn(e);}catch(err){state=JSON.parse(snap);renderAll();status(err.message,true);alert(err.message);}};}
+document.addEventListener("change",guard(function(e){
+  var el=e.target;
+  if(el.dataset.kind) edit(el);
+  else if(el.dataset.budget!==undefined){var n=num(el.value);if(Number.isNaN(n)||n<0) throw Error("Enter a valid limit");state.budgets[el.dataset.budget]=n||0;commit();}
+  else if(el.id==="usdRate"){var v=num(el.value);if(!(v>0)) throw Error("Rate must be above 0");state.usdRate=v;commit();}
+  else if(el.id==="importFile"){if(el.files[0]) readRows(el.files[0]);}
+  else if(el.id==="restoreFile"){if(el.files[0]) importJSON(el.files[0]);el.value="";}
+  else if(["filterMonth","filterType","txnHolding","txnAccount","impType"].indexOf(el.id)>=0) renderAll();
+}));
+var acts={
+  save:function(){save();}, exportJSON:function(){exportJSON();}, restore:function(){$("restoreFile").click();},
+  csv:function(){download("ledger-transactions-"+today()+".csv",csv(),"text/csv;charset=utf-8");},
+  toggleImport:function(){$("importPanel").classList.toggle("open");},
+  confirmImport:function(){state.transactions=state.transactions.concat(pending);pending=[];$("importFile").value="";$("importPreview").innerHTML="";commit();},
+  delTxn:function(id){removeTxn(id);},
+  delCash:function(id){if(confirm("Remove this account and its balance?")){state.cash=state.cash.filter(function(x){return x.id!==id;});commit();}},
+  delInv:function(id){if(confirm("Remove this holding?")){state.investments=state.investments.filter(function(x){return x.id!==id;});commit();}},
+  delCat:function(c){if(confirm("Remove category "+c+"?")){state.categoriesExpense=state.categoriesExpense.filter(function(x){return x!==c;});delete state.budgets[c];commit();}},
+  addCash:function(){var n=$("newCashName").value.trim(),a=num($("newCashAmount").value);if(!n||Number.isNaN(a)) throw Error("Enter a name and a valid amount");state.cash.push({id:cid(),name:n,currency:$("newCashCurrency").value,amount:a||0});$("newCashName").value=$("newCashAmount").value="";commit();},
+  addInv:function(){var n=$("newInvName").value.trim(),a=num($("newInvAmount").value),s=num($("newInvShares").value),c=num($("newInvCost").value);
+    if(!n||[a,s,c].some(function(x){return Number.isNaN(x)||x<0;})) throw Error("Enter a name and valid numbers");
+    state.investments.push({id:cid(),name:n,amount:a||0,shares:s===null?"":String(s),type:$("newInvType").value,cost:c});
+    ["newInvName","newInvAmount","newInvShares","newInvCost"].forEach(function(i){$(i).value="";});commit();},
+  addCat:function(){var n=$("newBudgetCat").value.trim();if(!n) return;if(state.categoriesExpense.indexOf(n)<0){state.categoriesExpense.push(n);state.budgets[n]=0;}$("newBudgetCat").value="";commit();},
+  addTxn:function(){
+    var date=isoDate($("txnDate").value);if(!date) throw Error("Choose a date");
+    addTxn({id:cid(),type:currentType,date:date,category:$("txnCategory").value,note:$("txnNote").value.trim(),amount:r2(num($("txnAmount").value)||0),currency:$("txnCurrency").value},
+      {accountId:$("txnAccount").value,holdingId:$("txnHolding").value,qty:$("txnQty").value,newName:$("txnNewName").value.trim(),newType:$("txnNewType").value});
+    ["txnNote","txnAmount","txnQty","txnNewName"].forEach(function(i){$(i).value="";});commit();},
+  theme:function(){var r=document.documentElement,c=r.getAttribute("data-theme");if(c==="dark") r.setAttribute("data-theme","light");else if(c==="light") r.removeAttribute("data-theme");else r.setAttribute("data-theme","dark");},
+  reset:function(){if(prompt("This empties the ledger. A backup downloads first. Type RESET to continue.")!=="RESET") return;exportJSON("before-reset");if(locked) return;state=migrate({cash:[],investments:[],transactions:[]});commit();}
+};
+document.addEventListener("click",guard(function(e){
+  var t=e.target.closest("[data-act],[data-tab],[data-type]");if(!t) return;
+  if(t.dataset.tab){[].forEach.call(document.querySelectorAll("nav.tabs button"),function(b){b.classList.toggle("active",b===t);});[].forEach.call(document.querySelectorAll("section.panel"),function(p){p.classList.toggle("active",p.id==="panel-"+t.dataset.tab);});}
+  else if(t.dataset.type){currentType=t.dataset.type;[].forEach.call(document.querySelectorAll("[data-type]"),function(b){b.className=b===t?"on income":"";});renderAll();}
+  else acts[t.dataset.act](t.dataset.id);
+}));
+window.addEventListener("storage",function(e){if(e.key===KEY&&e.newValue&&!locked){try{var d=JSON.parse(e.newValue);validate(d);state=migrate(d);lastRaw=e.newValue;renderAll();status("Updated from another tab");}catch(x){status("Another tab wrote unreadable data",true);}}});
+$("todayLabel").textContent=new Date().toLocaleDateString(undefined,{weekday:"long",year:"numeric",month:"long",day:"numeric"});
+$("txnDate").value=today();
+load();renderAll();
+})();
+</script>
+</body>
+</html>
